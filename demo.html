@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InMapper Fingerprint - Demo</title>
+  <style>
+    body {
+      font-family: system-ui;
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    h2 {
+      color: #333;
+    }
+
+    .example {
+      background: #f5f5f5;
+      padding: 1rem;
+      border-radius: 8px;
+      margin: 1rem 0;
+    }
+
+    .example h3 {
+      margin-top: 0;
+      color: #666;
+      font-size: 1rem;
+    }
+
+    pre {
+      background: #fff;
+      padding: 1rem;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+
+    code {
+      color: #d63384;
+    }
+
+    .result {
+      background: #e7f3ff;
+      padding: 1rem;
+      border-radius: 4px;
+      margin: 1rem 0;
+    }
+
+    .result strong {
+      color: #0066cc;
+    }
+
+    button {
+      background: #0066cc;
+      color: white;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: 4px;
+      cursor: pointer;
+      margin: 0.5rem 0.5rem 0.5rem 0;
+    }
+
+    button:hover {
+      background: #0052a3;
+    }
+
+    .log {
+      background: #2d2d2d;
+      color: #f8f8f8;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      margin: 0.25rem 0;
+      font-family: monospace;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>🔍 InMapper Fingerprint - Demo</h1>
+  <p>FingerprintJS tabanlı unique visitor ID oluşturucu plugin</p>
+
+  <!-- Örnek 1: Auto Init -->
+  <div class="example">
+    <h3>📌 Örnek 1: Otomatik Başlatma (autoInit: true)</h3>
+    <div class="result">
+      <div>ID: <strong id="result1-id">Yükleniyor...</strong></div>
+      <div>Süre: <strong id="result1-duration">-</strong></div>
+    </div>
+    <pre><code>var fp1 = new InMapperFingerprint({
+  autoInit: true,
+  cache: true,
+  debug: true,
+  onInit: function() {
+    console.log('🚀 Hesaplama başladı');
+  },
+  onComplete: function(result) {
+    console.log('✅ Tamamlandı:', result.id);
+  }
+});</code></pre>
+    <div id="log1"></div>
+  </div>
+
+  <!-- Örnek 2: Manuel Init -->
+  <div class="example">
+    <h3>📌 Örnek 2: Manuel Başlatma</h3>
+    <button onclick="example2Generate()">Fingerprint Oluştur</button>
+    <button onclick="example2Refresh()">Yeniden Hesapla</button>
+    <div class="result">
+      <div>ID: <strong id="result2-id">-</strong></div>
+      <div>Cache'den: <strong id="result2-cached">-</strong></div>
+    </div>
+    <pre><code>var fp2 = new InMapperFingerprint({
+  autoInit: false,
+  cache: true
+});
+
+fp2.generate().then(function(result) {
+  console.log(result.id);
+});
+
+// Yeniden hesapla
+fp2.refresh().then(function(result) {
+  console.log('Yenilendi:', result.id);
+});</code></pre>
+    <div id="log2"></div>
+  </div>
+
+  <!-- Örnek 3: Callbacks -->
+  <div class="example">
+    <h3>📌 Örnek 3: Callback'ler (Leaflet Pattern)</h3>
+    <button onclick="example3Generate()">Hesapla</button>
+    <div id="log3"></div>
+    <pre><code>var fp3 = new InMapperFingerprint({
+  autoInit: false,
+  onInit: function() {
+    console.log('Başladı');
+  },
+  onComplete: function(result) {
+    console.log('Bitti:', result.id);
+  },
+  onError: function(error) {
+    console.error('Hata:', error);
+  },
+  onChange: function(result) {
+    console.log('ID değişti:', result.id);
+  }
+});
+
+fp3.generate();</code></pre>
+  </div>
+
+  <!-- Örnek 4: Statik Metod -->
+  <div class="example">
+    <h3>📌 Örnek 4: Hızlı Kullanım (Statik Metod)</h3>
+    <button onclick="example4Generate()">Hızlı Çağır</button>
+    <div class="result">
+      <div>ID: <strong id="result4-id">-</strong></div>
+    </div>
+    <pre><code>// Eski API ile uyumlu, hızlı kullanım
+InMapperFingerprint.get({ debug: false }).then(function(result) {
+  console.log(result.id);
+});</code></pre>
+  </div>
+
+  <!-- Ham Veri -->
+  <div class="example">
+    <h3>📊 Ham Veri</h3>
+    <button onclick="showRawData()">Ham Veriyi Göster</button>
+    <pre id="raw-data" style="display:none; max-height: 400px; overflow-y: auto;"></pre>
+  </div>
+
+  <!-- FingerprintJS + Plugin -->
+  <script src="https://openfpcdn.io/fingerprintjs/v4/iife.min.js"></script>
+  <script src="dist/inmapper-fingerprint.js"></script>
+
+  <script>
+    // Utility
+    function addLog(containerId, message, color) {
+      var logDiv = document.getElementById(containerId);
+      var log = document.createElement('div');
+      log.className = 'log';
+      log.textContent = message;
+      if (color) log.style.color = color;
+      logDiv.appendChild(log);
+    }
+
+    // ============================================================
+    // Örnek 1: Auto Init
+    // ============================================================
+    var fp1 = new InMapperFingerprint({
+      autoInit: true,
+      cache: true,
+      debug: true,
+      onInit: function () {
+        addLog('log1', '🚀 onInit: Hesaplama başladı', '#ffd700');
+      },
+      onComplete: function (result) {
+        document.getElementById('result1-id').textContent = result.id;
+        document.getElementById('result1-duration').textContent = result.duration + ' ms';
+        addLog('log1', '✅ onComplete: ' + result.id.substring(0, 16) + '...', '#00ff00');
+      },
+      onError: function (error) {
+        addLog('log1', '❌ onError: ' + error.message, '#ff0000');
+      }
+    });
+
+    // ============================================================
+    // Örnek 2: Manuel
+    // ============================================================
+    var fp2 = new InMapperFingerprint({
+      autoInit: false,
+      cache: true
+    });
+
+    function example2Generate() {
+      addLog('log2', '⏳ generate() çağrıldı...', '#87ceeb');
+      fp2.generate().then(function (result) {
+        document.getElementById('result2-id').textContent = result.id;
+        document.getElementById('result2-cached').textContent = fp2.getCached() ? 'Evet' : 'Hayır';
+        addLog('log2', '✅ Sonuç: ' + result.id.substring(0, 16) + '...', '#00ff00');
+      }).catch(function (err) {
+        addLog('log2', '❌ Hata: ' + err.message, '#ff0000');
+      });
+    }
+
+    function example2Refresh() {
+      addLog('log2', '🔄 refresh() çağrıldı (cache bypass)...', '#ffa500');
+      fp2.refresh().then(function (result) {
+        document.getElementById('result2-id').textContent = result.id;
+        addLog('log2', '✅ Yenilendi: ' + result.id.substring(0, 16) + '...', '#00ff00');
+      });
+    }
+
+    // ============================================================
+    // Örnek 3: Callbacks
+    // ============================================================
+    var fp3 = new InMapperFingerprint({
+      autoInit: false,
+      onInit: function () {
+        addLog('log3', '🚀 onInit çağrıldı', '#ffd700');
+      },
+      onComplete: function (result) {
+        addLog('log3', '✅ onComplete: ' + result.id.substring(0, 16) + '...', '#00ff00');
+      },
+      onError: function (error) {
+        addLog('log3', '❌ onError: ' + error.message, '#ff0000');
+      },
+      onChange: function (result) {
+        addLog('log3', '🔄 onChange: ID değişti!', '#ffa500');
+      }
+    });
+
+    function example3Generate() {
+      fp3.generate();
+    }
+
+    // ============================================================
+    // Örnek 4: Statik
+    // ============================================================
+    function example4Generate() {
+      InMapperFingerprint.get({ debug: false }).then(function (result) {
+        document.getElementById('result4-id').textContent = result.id;
+        console.log('[Statik] Sonuç:', result);
+      });
+    }
+
+    // ============================================================
+    // Ham Veri
+    // ============================================================
+    function showRawData() {
+      var pre = document.getElementById('raw-data');
+      if (pre.style.display === 'none') {
+        var cached = fp1.getCached();
+        if (cached) {
+          pre.textContent = JSON.stringify(cached, null, 2);
+          pre.style.display = 'block';
+        } else {
+          alert('Henüz veri yok, lütfen bekleyin.');
+        }
+      } else {
+        pre.style.display = 'none';
+      }
+    }
+  </script>
+</body>
+
+</html>
